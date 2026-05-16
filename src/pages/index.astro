@@ -1,11 +1,365 @@
 ---
-import Welcome from '../components/Welcome.astro';
 import Layout from '../layouts/Layout.astro';
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+const LANGS = [
+	{ code: 'es', label: 'Español',    flag: '🇨🇱' },
+	{ code: 'en', label: 'Inglés',     flag: '🇬🇧' },
+	{ code: 'fr', label: 'Francés',    flag: '🇫🇷' },
+	{ code: 'de', label: 'Alemán',     flag: '🇩🇪' },
+	{ code: 'it', label: 'Italiano',   flag: '🇮🇹' },
+	{ code: 'pt', label: 'Portugués',  flag: '🇧🇷' },
+	{ code: 'ja', label: 'Japonés',    flag: '🇯🇵' },
+	{ code: 'ko', label: 'Coreano',    flag: '🇰🇷' },
+	{ code: 'zh', label: 'Chino',      flag: '🇨🇳' },
+	{ code: 'ru', label: 'Ruso',       flag: '🇷🇺' },
+	{ code: 'ar', label: 'Árabe',      flag: '🇸🇦' },
+];
 ---
 
-<Layout>
-	<Welcome />
+<style>
+.page {
+	min-height: 100vh;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 2rem;
+	box-sizing: border-box;
+}
+
+#displayTxt {
+	width: 100%;
+	margin-top: 1.5rem;
+	text-align: center;
+	transition: none;
+}
+
+#displayTxt.animating {
+	animation: slideUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes slideUp {
+	from {
+		opacity: 0;
+		transform: translateY(14px);
+		filter: blur(4px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+		filter: blur(0);
+	}
+}
+
+.lang-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	font-size: 0.85rem;
+	color: #ff66b2;
+	background: rgba(255, 102, 178, 0.08);
+	border: 1px solid rgba(255, 102, 178, 0.2);
+	border-radius: 99px;
+	padding: 0.2rem 0.75rem;
+	margin-top: 0.75rem;
+	letter-spacing: 0.03em;
+	transition: opacity 0.2s;
+	min-width: 120px;
+	justify-content: center;
+}
+
+.lang-badge.animating {
+	animation: fadeIn 0.3s ease forwards;
+}
+
+@keyframes fadeIn {
+	from { opacity: 0; transform: scale(0.92); }
+	to   { opacity: 1; transform: scale(1); }
+}
+
+#tip {
+	font-size: 0.875rem;
+	color: #6b7280;
+}
+
+#inputTxt {
+	height: 1.5rem;
+	width: 100%;
+	max-width: 420px;
+	background-color: #ffffff;
+	border: 2px solid #e5e7eb;
+	padding: 0.45rem 0.6rem;
+	border-radius: 0.5rem;
+	box-shadow: 0 1px 2px rgba(16,24,40,0.04);
+	transition: box-shadow .15s, border-color .15s, transform .08s;
+	font-size: 1rem;
+}
+
+#inputTxt:focus {
+	outline: none;
+	border-color: #ff66b2;
+	box-shadow: 0 8px 30px rgba(255,102,178,0.12);
+	transform: translateY(-1px);
+}
+
+.btn-row {
+	display: flex;
+	gap: 0.6rem;
+	justify-content: center;
+	flex-wrap: wrap;
+}
+
+#playBtn {
+	background: linear-gradient(90deg, #ff7ab8, #ff4a91);
+	color: #ffffff;
+	border: none;
+	padding: 0.55rem 1rem;
+	border-radius: 0.6rem;
+	cursor: pointer;
+	box-shadow: 0 6px 20px rgba(255,74,145,0.18);
+	transition: transform .12s ease, box-shadow .12s ease, opacity .12s;
+	font-weight: 600;
+	width: 100%;
+	max-width: 260px;
+}
+
+#playBtn:hover {
+	transform: translateY(-3px);
+	box-shadow: 0 12px 36px rgba(255,74,145,0.22);
+}
+
+#playBtn:active  { transform: translateY(0); }
+
+#playBtn:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+	box-shadow: none;
+	transform: none;
+}
+
+#playBtn.playing {
+	background: linear-gradient(90deg, #c084fc, #a855f7);
+	box-shadow: 0 6px 20px rgba(168,85,247,0.22);
+}
+
+#nextBtn {
+	background: transparent;
+	color: #ff66b2;
+	border: 2px solid rgba(255,102,178,0.3);
+	padding: 0.55rem 1rem;
+	border-radius: 0.6rem;
+	cursor: pointer;
+	font-weight: 600;
+	transition: all .12s;
+	display: none;
+}
+
+#nextBtn:hover {
+	background: rgba(255, 102, 178, 0.07);
+	border-color: #ff66b2;
+	transform: translateY(-2px);
+}
+
+.spinner {
+	display: inline-block;
+	width: 14px;
+	height: 14px;
+	border: 2px solid rgba(255,255,255,0.4);
+	border-top-color: #fff;
+	border-radius: 50%;
+	animation: spin 0.6s linear infinite;
+	vertical-align: middle;
+	margin-right: 4px;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.controls {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	align-items: center;
+	justify-content: center;
+	margin-top: auto;
+	margin-bottom: 1.5rem;
+	width: 100%;
+	max-width: 720px;
+	padding: 0 1rem;
+	box-sizing: border-box;
+}
+</style>
+
+<Layout title="Love Language">
+	<div class="page">
+		<h1 class="top-30 text-6xl">Love Language</h1>
+		<h2 id="displayTxt" class="text-[4.5rem]">Aquí se mostrará tu mensaje</h2>
+
+		<div class="lang-badge" id="langBadge" style="opacity:0">
+			<span id="langFlag"></span>
+			<span id="langLabel"></span>
+		</div>
+
+		<div class="controls">
+			<p id="tip">(Pulsa <kbd>espacio</kbd> o el botón para cambiar de idioma)</p>
+
+			<input
+				maxlength="65"
+				type="text"
+				id="inputTxt"
+				class="border-2 border-gray-300 rounded px-4 py-2 mt-4"
+				placeholder="Escribe algo con amor..."
+			/>
+
+			<div class="btn-row">
+				<button disabled id="playBtn">Reproducir</button>
+				<button id="nextBtn">Siguiente →</button>
+			</div>
+		</div>
+	</div>
 </Layout>
+
+<script define:vars={{ LANGS }}>
+const main = () => {
+	const displayTxt = document.getElementById('displayTxt');
+	const playBtn    = document.getElementById('playBtn');
+	const nextBtn    = document.getElementById('nextBtn');
+	const inputTxt   = document.getElementById('inputTxt');
+	const langBadge  = document.getElementById('langBadge');
+	const langFlag   = document.getElementById('langFlag');
+	const langLabel  = document.getElementById('langLabel');
+
+	if (!playBtn || !displayTxt || !inputTxt) {
+		console.error('Elementos no encontrados');
+		return;
+	}
+
+	let isPlaying      = false;
+	let currentIndex   = 0;
+	let translations   = [];
+	let intervalId     = null;
+	let isFetching     = false;
+
+	function animateText(text, langIdx) {
+		displayTxt.classList.remove('animating');
+		void displayTxt.offsetWidth;
+		displayTxt.textContent = text;
+		displayTxt.classList.add('animating');
+
+		const lang = LANGS[langIdx];
+		langFlag.textContent  = lang.flag;
+		langLabel.textContent = lang.label;
+		langBadge.style.opacity = '1';
+		langBadge.classList.remove('animating');
+		void langBadge.offsetWidth;
+		langBadge.classList.add('animating');
+	}
+
+	function nextLang() {
+		currentIndex = (currentIndex + 1) % translations.length;
+		animateText(translations[currentIndex].text, currentIndex);
+	}
+
+	async function fetchTranslations(text) {
+		const results = await Promise.all(
+			LANGS.map(async (lang) => {
+				if (lang.code === 'es') {
+					return { ...lang, text };
+				}
+				try {
+					const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=es|${lang.code}`;
+					const res  = await fetch(url);
+					const data = await res.json();
+					return { ...lang, text: data.responseData?.translatedText ?? text };
+				} catch {
+					return { ...lang, text };
+				}
+			})
+		);
+		return results;
+	}
+
+	function startCycle() {
+		intervalId = setInterval(nextLang, 2800);
+	}
+
+	function stop() {
+		clearInterval(intervalId);
+		intervalId  = null;
+		isPlaying   = false;
+		currentIndex = 0;
+
+		playBtn.textContent = 'Reproducir';
+		playBtn.classList.remove('playing');
+		nextBtn.style.display = 'none';
+
+		const original = inputTxt.value.trim();
+		animateText(original || 'Aquí se mostrará tu mensaje', 0);
+		if (!original) langBadge.style.opacity = '0';
+	}
+
+	playBtn.addEventListener('click', async () => {
+		if (isPlaying) {
+			stop();
+			return;
+		}
+
+		const text = inputTxt.value.trim();
+		if (!text) return;
+
+		isFetching = true;
+		playBtn.disabled = true;
+		playBtn.innerHTML = '<span class="spinner"></span> Traduciendo...';
+
+		try {
+			translations = await fetchTranslations(text);
+		} catch {
+			playBtn.disabled = false;
+			playBtn.textContent = 'Reproducir';
+			isFetching = false;
+			return;
+		}
+
+		isFetching = false;
+		isPlaying  = true;
+		currentIndex = 0;
+
+		playBtn.disabled  = false;
+		playBtn.textContent = 'Detener';
+		playBtn.classList.add('playing');
+		nextBtn.style.display = 'inline-block';
+
+		animateText(translations[0].text, 0);
+		startCycle();
+	});
+
+	nextBtn.addEventListener('click', () => {
+		clearInterval(intervalId);
+		nextLang();
+		startCycle();
+	});
+
+	document.addEventListener('keydown', (e) => {
+		if (e.code === 'Space' && isPlaying && document.activeElement !== inputTxt) {
+			e.preventDefault();
+			clearInterval(intervalId);
+			nextLang();
+			startCycle();
+		}
+	});
+
+	inputTxt.addEventListener('input', () => {
+		const val = inputTxt.value.trim();
+		if (isPlaying) stop();
+
+		if (val === '') {
+			displayTxt.textContent = 'Aquí se mostrará tu mensaje';
+			langBadge.style.opacity = '0';
+			playBtn.disabled = true;
+		} else {
+			animateText(val, 0);
+			playBtn.disabled = false;
+		}
+	});
+};
+
+main();
+</script>
